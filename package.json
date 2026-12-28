@@ -1,0 +1,13 @@
+{
+  "name": "pigeon-biset",
+  "version": "1.0.0",
+  "description": "Un pigeon biset entièrement procédural, rendu en temps réel avec Three.js et WebGPU",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

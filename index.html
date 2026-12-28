@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pigeon biset</title>
+<meta name="claude:search" content="Un pigeon biset en 3D temps réel, posé sur un parapet de pierre au bord d’un fleuve. Chaque plume est générée par le code et affichée avec Three.js et WebGPU. On tourne autour, on choisit une vue, on lui demande un geste (marcher, roucouler, picorer, s’ébrouer), on change la lumière (dorée, matin, couvert, contre-jour), on déplace le soleil et on prend une photo. Image plein écran, bandeau de commandes ardoise ; autres noms : simulateur de pigeon, oiseau 3D réaliste, démo WebGPU.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#20262c">
+<meta name="description" content="Un pigeon biset entièrement procédural, plume par plume, en temps réel avec Three.js et WebGPU.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pigeon biset en 3D">
+<meta property="og:description" content="Tourne autour du pigeon, change la lumière et écoute-le roucouler. Ses 10 709 plumes sont générées par le code.">
+<meta property="og:url" content="https://xanixxxjl-source.github.io/Pigeon/">
+<meta property="og:image" content="https://xanixxxjl-source.github.io/Pigeon/apercu.jpg">
+<meta property="og:image:alt" content="Un pigeon biset posé sur un parapet de pierre au bord du fleuve.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M27 3C15 4 6 12 5 25l-2 4 4-3C19 25 27 16 27 3Z' fill='%237f8c99'/%3E%3Cpath d='M22 5C14 9 8 16 5 26' stroke='%2320262c' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Spectral:ital,wght@0,500;1,400&display=swap" media="print" onload="this.media = 'all'">
+<link rel="stylesheet" href="src/page.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+<link rel="modulepreload" href="src/plume.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.nodes.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js">
+</head>
+<body>
+<canvas id="image" tabindex="0" aria-label="Un pigeon biset posé sur un parapet de pierre, au bord d’un fleuve. Faites glisser, ou utilisez les flèches du clavier, pour tourner autour de lui ; Page précédente et Page suivante l’approchent et l’éloignent, Entrée le surprend."></canvas>
+<img id="epreuve" alt="Photo du pigeon" hidden>
+
+<p id="conseil" role="status" hidden><span class="souris">Faites glisser pour tourner autour de lui, rapprochez-vous avec la molette.</span><span class="doigts">Un doigt pour tourner, deux pour approcher.</span><span class="large"> Il vous a vu.</span></p>
+
+<main id="bande" hidden>
+  <header>
+    <h1>Pigeon biset</h1>
+    <p><i>Columba livia</i></p>
+  </header>
+  <section id="vues"><h2>Vues</h2><div role="group" aria-label="Vues"></div></section>
+  <section id="gestes"><h2>Gestes</h2><div role="group" aria-label="Gestes"></div></section>
+  <section id="lumieres"><h2>Lumière</h2><div role="group" aria-label="Lumière"></div></section>
+  <section id="soleil"><h2><label for="azimut">Soleil</label></h2><div><input id="azimut" type="range" min="-180" max="180" step="1"><p class="reperes" aria-hidden="true"><span>de face</span><span>contre-jour</span></p></div></section>
+  <div id="actions">
+    <button id="son" type="button" aria-pressed="false" aria-keyshortcuts="S" title="Entendre le pigeon (touche S)">Son</button>
+    <button id="photo" type="button" aria-keyshortcuts="P" title="Prendre une photo en pose longue (touche P)">Photo</button>
+    <button id="masquer" type="button" aria-keyshortcuts="H" aria-label="Masquer les commandes" title="Masquer les commandes (touche H)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.2l6 6 6-6"/></svg></button>
+  </div>
+</main>
+<button id="rappel" type="button" aria-keyshortcuts="H" aria-label="Afficher les commandes" title="Afficher les commandes (touche H)" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 12.8l6-6 6 6"/></svg></button>
+
+<aside id="tirage" aria-label="Photo" hidden>
+  <p id="etatPose" role="status"></p>
+  <progress id="avancePose" max="1" value="0" aria-label="Avancement de la pose"></progress>
+  <p id="optique"></p>
+  <button id="enregistrer" type="button" hidden>Enregistrer</button>
+  <button id="reprendre" type="button">Annuler</button>
+</aside>
+
+<section id="attente">
+  <canvas id="plume" width="600" height="150" role="progressbar" aria-label="Ouverture"></canvas>
+  <h1 class="titre">Pigeon biset</h1>
+  <p id="etape" role="status">Je télécharge l’atelier</p>
+  <noscript><p>Cette page a besoin de JavaScript pour donner vie au pigeon.</p></noscript>
+  <button id="reessayer" type="button" onclick="location.reload()" hidden>Réessayer</button>
+</section>
+
+<script>
+// Si src/app.js n’arrive pas, ou si le navigateur ne le comprend pas, il ne peut rien dire : la page le dit à sa place.
+function panne(texte, reessayer) { document.getElementById('etape').textContent = texte; document.getElementById('reessayer').hidden = !reessayer; window.__pret = true; }
+addEventListener('error', function (e) { if (e.message && !window.__lance) panne('Cette page n’a pas pu démarrer. Ouvrez-la dans une version récente de Chrome, Edge, Safari ou Firefox.', false); });
+</script>
+<script type="module" src="src/app.js" onerror="if (location.protocol === 'file:') panne('Cette page ne s’ouvre pas d’un double-clic. Lancez « npm start » dans son dossier, puis allez à http://localhost:5173/', false); else panne('Une partie de la page n’est pas arrivée. Vérifiez votre connexion, puis réessayez.', true)"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+node_modules/
+PASSATION.md
+capture.png
+*.log
+.env
+.env.*
